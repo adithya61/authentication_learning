@@ -9,7 +9,7 @@ import {
 import { type Response, type Request } from "express";
 import { normalizeEmail } from "../utils/normalize.utils";
 import "express-session";
-import { reGenerateSession, saveSession } from "../config/session";
+import { getToken } from "../services/jwttoken.service";
 
 export const registerUser = async (req: Request, res: Response) => {
   try {
@@ -35,11 +35,24 @@ export const loginUser = async (req: Request, res: Response) => {
 
     const loginData = await checkUserExists(normalizedEmail, password);
 
-    await reGenerateSession(req);
-    req.session.userId = loginData.id;
-    await saveSession(req);
+    // express session.
+    // await reGenerateSession(req);
+    // // this mutation to session triggers express-session and checks if sid exists if yes then check sid from the db and move forward
+    // // if doesn't exist then create new sid and attach to connect.sid.
+    // req.session.userId = loginData.id;
+    // await saveSession(req);
 
-    res.status(200).json({ ...loginData, message: "ok" });
+    // jwt.
+    const payload = {
+      sub: loginData.id,
+      email: loginData.email,
+      iat: Date.now(),
+      exp: Date.now() + 1000 * 60 * 15,
+    };
+
+    const jwtToken = getToken(payload);
+
+    res.status(200).json({ jwtToken, message: "ok" });
   } catch (error: unknown) {
     const message = getErrorMessage(error);
     res.status(401).json({
@@ -49,9 +62,8 @@ export const loginUser = async (req: Request, res: Response) => {
   }
 };
 
-
 export const dashboard = async (req: Request, res: Response) => {
-try {
+  try {
     const userId = req.session.userId;
 
     if (!userId)
@@ -85,7 +97,6 @@ export const logoutUser = (req: Request, res: Response) => {
       .json({ success: true, message: "Logged out successfully" });
   });
 };
-
 
 export const getAllSessions = async (req: Request, res: Response) => {
   const sessions = await fetchSessions(req);

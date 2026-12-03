@@ -24,7 +24,7 @@ export const checkUserExists = async (email: string, password: string) => {
     select: { id: true, name: true, email: true, passwordHash: true },
   });
 
-  //   dummy password hash used to compare dummy password and avoid timing attacks.
+  //   dummy password hash used to compare dummy password and prevent timing attacks.
   const passwordHash = user
     ? user.passwordHash
     : "$2b$12$bOv.Y0DYVZKKKZIIAfJW9OuqaYuJCcQEnB.4MXOryuMDSSnfVfeJu";
