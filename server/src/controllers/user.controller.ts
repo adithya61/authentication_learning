@@ -10,6 +10,7 @@ import { type Response, type Request } from "express";
 import { normalizeEmail } from "../utils/normalize.utils";
 import "express-session";
 import { getToken } from "../services/jwttoken.service";
+import { reGenerateSession, saveSession } from "../config/session";
 
 export const registerUser = async (req: Request, res: Response) => {
   try {
@@ -28,7 +29,7 @@ export const registerUser = async (req: Request, res: Response) => {
   }
 };
 
-export const loginUser = async (req: Request, res: Response) => {
+export const loginUserSession = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
     const normalizedEmail = normalizeEmail(email);
@@ -36,23 +37,38 @@ export const loginUser = async (req: Request, res: Response) => {
     const loginData = await checkUserExists(normalizedEmail, password);
 
     // express session.
-    // await reGenerateSession(req);
-    // // this mutation to session triggers express-session and checks if sid exists if yes then check sid from the db and move forward
-    // // if doesn't exist then create new sid and attach to connect.sid.
-    // req.session.userId = loginData.id;
-    // await saveSession(req);
+    await reGenerateSession(req);
+    // this mutation to session triggers express-session and checks if sid exists if yes then check sid from the db and move forward
+    // if doesn't exist then create new sid and attach to connect.sid.
+    req.session.userId = loginData.id;
+    await saveSession(req);
+
+    return res.status(200).json({ ...loginData, message: "ok" });
+  } catch (error: unknown) {
+    const message = getErrorMessage(error);
+    res.status(401).json({
+      success: false,
+      message,
+    });
+  }
+};
+
+export const loginUserToken = async (req: Request, res: Response) => {
+  try {
+    const { email, password } = req.body;
+    const normalizedEmail = normalizeEmail(email);
+
+    const loginData = await checkUserExists(normalizedEmail, password);
 
     // jwt.
     const payload = {
       sub: loginData.id,
       email: loginData.email,
-      iat: Date.now(),
-      exp: Date.now() + 1000 * 60 * 15,
     };
 
     const jwtToken = getToken(payload);
 
-    res.status(200).json({ jwtToken, message: "ok" });
+    return res.status(200).json({ jwtToken, message: "ok" });
   } catch (error: unknown) {
     const message = getErrorMessage(error);
     res.status(401).json({

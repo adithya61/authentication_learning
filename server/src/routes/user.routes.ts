@@ -2,10 +2,12 @@ import {
   dashboard,
   getAllSessions,
   killSession,
-  loginUser,
+  loginUserSession,
+  loginUserToken,
   logoutUser,
   registerUser,
 } from "../controllers/user.controller";
+import { authenticate } from "../middleware/auth.middleware";
 import {
   authLimitter,
   readLimitter,
@@ -21,9 +23,9 @@ const router = express.Router();
 router.use(express.json({ limit: "10kb" }));
 
 router.post("/register", authLimitter, validate(registerSchema), registerUser);
-router.post("/login", authLimitter, validate(loginSchema), loginUser);
+router.post("/login", authLimitter, validate(loginSchema), loginUserToken);
 
-router.get("/me", readLimitter, dashboard);
+router.get("/me", readLimitter, authenticate, dashboard);
 router.get("/allSessions", readLimitter, getAllSessions);
 
 router.post("/logout", writeLimitter, logoutUser);

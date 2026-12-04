@@ -1,31 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
 
-/*
-
-limiit = {
-    ip: {
-        count: number,
-        windowEnd: new Date() + 60 * 1000 ms;
-    },
-}
-
-1. get client ip
-
-2. limits at 10 requests per minute.
-
-    if(and [...][windowEnd] > new Date()) limit[ip][count]++; reset [..][windowEnd] = new Date() + 60 and count = 1; next();
-
-3. limit[currentclientip][++count] > 15  => return res."rate limited"
-
-
-4. 
-
-reject: if count > 15 and within windowperiod.
-reset : outside windowperiod.
-next() : count < 15 and now < windowEnd.
-
-*/
-
 interface RateLimitInfo {
   count: number;
   window: number;

@@ -1,6 +1,7 @@
 import express from "express";
 import userRoutes from "./routes/user.routes";
 import { sessionMiddleware } from "./config/session";
+process.loadEnvFile();
 
 const app = express();
 
@@ -8,7 +9,9 @@ app.use(express.json());
 let reqCount = 0;
 app.use((req, res, next) => {
   const n = ++reqCount;
-  console.log(`[#${n}] ${req.method} ${req.originalUrl} ua=${req.get("user-agent")}`);
+  console.log(
+    `[#${n}] ${req.method} ${req.originalUrl} ua=${req.get("user-agent")}`,
+  );
   res.on("finish", () => console.log(`[#${n}] -> ${res.statusCode}`));
   next();
 });
@@ -21,4 +24,3 @@ const PORT = 3000;
 app.listen(PORT, () =>
   console.log(`server started and running on port ${PORT}`),
 );
-
