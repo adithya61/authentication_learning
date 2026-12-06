@@ -27,8 +27,6 @@ export const authenticate = (
       ...(isDev && { meta: "bearer token length mismatch" }),
     });
 
-  console.log("lets goooooo");
-
   const [schema, token] = parts;
 
   if (schema !== "Bearer" || !token) {
