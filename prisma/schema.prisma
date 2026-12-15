@@ -28,3 +28,11 @@ model Session {
   @@index([expire], map: "IDX_session_expire")
   @@map("session")
 }
+
+model Refresh_Tokens {
+    Userid String @id
+    token String
+    expiresAt DateTime
+    revokedAt DateTime?
+    createdAt DateTime
+}
