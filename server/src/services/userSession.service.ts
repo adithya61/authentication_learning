@@ -1,4 +1,3 @@
-import { gt } from "zod";
 import prisma from "../db/prisma";
 import { checkPassword, hashPassword } from "../utils/hash.util";
 import type { Request } from "express";

@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Refresh_Tokens" ALTER COLUMN "createdAt" SET DEFAULT CURRENT_TIMESTAMP;

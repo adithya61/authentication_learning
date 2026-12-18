@@ -34,5 +34,5 @@ model Refresh_Tokens {
     token String
     expiresAt DateTime
     revokedAt DateTime?
-    createdAt DateTime
+    createdAt DateTime @default(now())
 }

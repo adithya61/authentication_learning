@@ -5,6 +5,7 @@ import {
   loginUserSession,
   loginUserToken,
   logoutUser,
+  refreshToken,
   registerUser,
 } from "../controllers/user.controller";
 import { authenticate } from "../middleware/auth.middleware";
@@ -22,6 +23,8 @@ const router = express.Router();
 // large payload parsing can crash the container so limit payload size.
 router.use(express.json({ limit: "10kb" }));
 
+router.post("/refresh", authLimitter, refreshToken);
+
 router.post("/register", authLimitter, validate(registerSchema), registerUser);
 router.post("/login", authLimitter, validate(loginSchema), loginUserToken);
 
@@ -29,6 +32,7 @@ router.get("/me", readLimitter, authenticate, dashboard);
 router.get("/allSessions", readLimitter, getAllSessions);
 
 router.post("/logout", writeLimitter, logoutUser);
+router.post("/token/logout", writeLimitter, logoutUser);
 router.delete("/killSession/:sessionId", writeLimitter, killSession);
 
 export default router;

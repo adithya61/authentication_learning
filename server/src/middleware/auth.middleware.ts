@@ -9,8 +9,6 @@ process.loadEnvFile();
 // display error message based on development or production.
 const isDev = process.env.NODE_ENV === "development";
 
-console.log(isDev, "environment");
-
 export const authenticate = (
   req: Request,
   res: Response,
@@ -30,7 +28,6 @@ export const authenticate = (
   const [schema, token] = parts;
 
   if (schema !== "Bearer" || !token) {
-    console.log("hit");
     return res.status(401).json({ msg: "Wrong Schema Type" });
   }
 

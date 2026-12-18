@@ -1,4 +1,5 @@
 import { getErrorMessage } from "../utils/error.util";
+import { hash } from "node:crypto";
 import {
   checkUserExists,
   createUser,
@@ -11,6 +12,15 @@ import { normalizeEmail } from "../utils/normalize.utils";
 import "express-session";
 import { getToken } from "../services/jwttoken.service";
 import { reGenerateSession, saveSession } from "../config/session";
+import prisma from "../db/prisma";
+import {
+  clearRefreshToken,
+  getRefreshToken,
+} from "../services/refreshToken.service";
+import jwt from "jsonwebtoken";
+import type { payloadType } from "../types/payload";
+
+// - register user and update to db.
 
 export const registerUser = async (req: Request, res: Response) => {
   try {
@@ -28,6 +38,8 @@ export const registerUser = async (req: Request, res: Response) => {
     });
   }
 };
+
+// - express-session login.
 
 export const loginUserSession = async (req: Request, res: Response) => {
   try {
@@ -53,6 +65,48 @@ export const loginUserSession = async (req: Request, res: Response) => {
   }
 };
 
+// - Logout with refresh token.
+
+export const logoutToken = async (req: Request, res: Response) => {
+  await clearRefreshToken(req, res);
+};
+
+// - Refresh token
+
+export const refreshToken = async (req: Request, res: Response) => {
+  try {
+    await clearRefreshToken(req, res);
+
+    // * get new refresh token and set cookie.
+
+    const refreshToken = getRefreshToken();
+    res.cookie("refresh_token", refreshToken, { httpOnly: true });
+
+    // * new access token (jwt token).
+
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader) return res.status(401).json({ msg: "User not logged in" });
+
+    const parts = authHeader.split(" ");
+
+    const [schema, token] = parts;
+
+    const payload = jwt.decode(token!) as unknown as payloadType;
+    if (!payload || typeof payload === "string") {
+      throw new Error("Invalid token payload");
+    }
+    const accessToken = getToken(payload);
+
+    return res.status(200).json({ msg: "ok", jwt: accessToken });
+  } catch (error: unknown) {
+    const message = getErrorMessage(error);
+    res.status(401).json({ success: false, message });
+  }
+};
+
+// - Login user
+
 export const loginUserToken = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
@@ -68,15 +122,28 @@ export const loginUserToken = async (req: Request, res: Response) => {
 
     const jwtToken = getToken(payload);
 
+    // create refresh token.
+
+    const refreshToken = getRefreshToken();
+
+    // set cookie with res.cookie()
+
+    res.cookie("refresh_token", refreshToken, {
+      httpOnly: true,
+      expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+    });
+
     return res.status(200).json({ jwtToken, message: "ok" });
   } catch (error: unknown) {
     const message = getErrorMessage(error);
-    res.status(401).json({
+    return res.status(401).json({
       success: false,
       message,
     });
   }
 };
+
+// - user dashboard
 
 export const dashboard = async (req: Request, res: Response) => {
   try {
@@ -92,12 +159,14 @@ export const dashboard = async (req: Request, res: Response) => {
     res.status(200).json({ user });
   } catch (error: unknown) {
     const message = getErrorMessage(error);
-    res.status(401).json({
+    return res.status(401).json({
       success: false,
       message,
     });
   }
 };
+
+// - logout user
 
 export const logoutUser = (req: Request, res: Response) => {
   req.session.destroy((err) => {
@@ -114,11 +183,15 @@ export const logoutUser = (req: Request, res: Response) => {
   });
 };
 
+// - get all logged in sessions.
+
 export const getAllSessions = async (req: Request, res: Response) => {
   const sessions = await fetchSessions(req);
 
   return res.status(200).json(sessions);
 };
+
+//  - kill one logged in session.
 
 export const killSession = async (req: Request, res: Response) => {
   const userId = req.session.userId;
