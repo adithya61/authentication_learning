@@ -30,8 +30,11 @@ model Session {
 }
 
 model Refresh_Tokens {
-    Userid String @id
+    id String @default(uuid()) @id
+    Userid String
     token String
+    ip String?
+    userAgent String?
     expiresAt DateTime
     revokedAt DateTime?
     createdAt DateTime @default(now())

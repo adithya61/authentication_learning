@@ -14,11 +14,13 @@ import { getToken } from "../services/jwttoken.service";
 import { reGenerateSession, saveSession } from "../config/session";
 import prisma from "../db/prisma";
 import {
+  checkTokenExists,
   clearRefreshToken,
   getRefreshToken,
 } from "../services/refreshToken.service";
 import jwt from "jsonwebtoken";
 import type { payloadType } from "../types/payload";
+import { logoutAll } from "../utils/logout.utils";
 
 // - register user and update to db.
 
@@ -59,84 +61,6 @@ export const loginUserSession = async (req: Request, res: Response) => {
   } catch (error: unknown) {
     const message = getErrorMessage(error);
     res.status(401).json({
-      success: false,
-      message,
-    });
-  }
-};
-
-// - Logout with refresh token.
-
-export const logoutToken = async (req: Request, res: Response) => {
-  await clearRefreshToken(req, res);
-};
-
-// - Refresh token
-
-export const refreshToken = async (req: Request, res: Response) => {
-  try {
-    await clearRefreshToken(req, res);
-
-    // * get new refresh token and set cookie.
-
-    const refreshToken = getRefreshToken();
-    res.cookie("refresh_token", refreshToken, { httpOnly: true });
-
-    // * new access token (jwt token).
-
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader) return res.status(401).json({ msg: "User not logged in" });
-
-    const parts = authHeader.split(" ");
-
-    const [schema, token] = parts;
-
-    const payload = jwt.decode(token!) as unknown as payloadType;
-    if (!payload || typeof payload === "string") {
-      throw new Error("Invalid token payload");
-    }
-    const accessToken = getToken(payload);
-
-    return res.status(200).json({ msg: "ok", jwt: accessToken });
-  } catch (error: unknown) {
-    const message = getErrorMessage(error);
-    res.status(401).json({ success: false, message });
-  }
-};
-
-// - Login user
-
-export const loginUserToken = async (req: Request, res: Response) => {
-  try {
-    const { email, password } = req.body;
-    const normalizedEmail = normalizeEmail(email);
-
-    const loginData = await checkUserExists(normalizedEmail, password);
-
-    // jwt.
-    const payload = {
-      sub: loginData.id,
-      email: loginData.email,
-    };
-
-    const jwtToken = getToken(payload);
-
-    // create refresh token.
-
-    const refreshToken = getRefreshToken();
-
-    // set cookie with res.cookie()
-
-    res.cookie("refresh_token", refreshToken, {
-      httpOnly: true,
-      expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
-    });
-
-    return res.status(200).json({ jwtToken, message: "ok" });
-  } catch (error: unknown) {
-    const message = getErrorMessage(error);
-    return res.status(401).json({
       success: false,
       message,
     });
@@ -213,4 +137,94 @@ export const killSession = async (req: Request, res: Response) => {
     });
 
   return res.status(200).json({ success: true, result });
+};
+
+// - logout all token
+
+export const killAll = async (req: Request, res: Response) => {
+  const token = await checkTokenExists(req, res);
+  if (!token) throw new Error("user not logged in");
+  const id = token.Userid;
+
+  res.clearCookie("refresh_token", { httpOnly: true });
+
+  await logoutAll(id);
+
+  return res.status(200).json({ msg: "Logged out of all Devices." });
+};
+
+// - Refresh token
+
+export const refreshToken = async (req: Request, res: Response) => {
+  try {
+    await clearRefreshToken(req, res);
+
+    const refreshToken = await getRefreshToken(req, res);
+    res.cookie("refresh_token", refreshToken, { httpOnly: true });
+
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader) return res.status(401).json({ msg: "User not logged in" });
+
+    const parts = authHeader.split(" ");
+
+    const [schema, token] = parts;
+
+    const payload = jwt.decode(token!) as unknown as payloadType;
+    if (!payload || typeof payload === "string") {
+      throw new Error("Invalid token payload");
+    }
+    const accessToken = getToken(payload);
+
+    return res.status(200).json({ msg: "ok", jwt: accessToken });
+  } catch (error: unknown) {
+    const message = getErrorMessage(error);
+    res.status(401).json({ success: false, message });
+  }
+};
+
+// - Login user with token
+
+export const loginUserToken = async (req: Request, res: Response) => {
+  try {
+    const { email, password } = req.body;
+    const normalizedEmail = normalizeEmail(email);
+
+    const loginData = await checkUserExists(normalizedEmail, password);
+
+    // jwt.
+    const payload = {
+      sub: loginData.id,
+      email: loginData.email,
+    };
+
+    const jwtToken = getToken(payload);
+
+    // create refresh token.
+
+    const refreshToken = await getRefreshToken(req, res);
+
+    // set cookie with res.cookie()
+
+    res.cookie("refresh_token", refreshToken, {
+      httpOnly: true,
+      expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+    });
+
+    return res.status(200).json({ jwtToken, message: "ok" });
+  } catch (error: unknown) {
+    const message = getErrorMessage(error);
+    return res.status(401).json({
+      success: false,
+      message,
+    });
+  }
+};
+
+// - Logout with refresh token.
+
+export const logoutToken = async (req: Request, res: Response) => {
+  await clearRefreshToken(req, res);
+
+  return res.status(200).json({ msg: "Logout successful" });
 };

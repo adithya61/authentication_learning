@@ -1,9 +1,11 @@
 import {
   dashboard,
   getAllSessions,
+  killAll,
   killSession,
   loginUserSession,
   loginUserToken,
+  logoutToken,
   logoutUser,
   refreshToken,
   registerUser,
@@ -23,16 +25,18 @@ const router = express.Router();
 // large payload parsing can crash the container so limit payload size.
 router.use(express.json({ limit: "10kb" }));
 
-router.post("/refresh", authLimitter, refreshToken);
-
 router.post("/register", authLimitter, validate(registerSchema), registerUser);
-router.post("/login", authLimitter, validate(loginSchema), loginUserToken);
 
 router.get("/me", readLimitter, authenticate, dashboard);
 router.get("/allSessions", readLimitter, getAllSessions);
 
 router.post("/logout", writeLimitter, logoutUser);
-router.post("/token/logout", writeLimitter, logoutUser);
 router.delete("/killSession/:sessionId", writeLimitter, killSession);
+
+// -token
+router.post("/token/logout", logoutToken);
+router.post("/logoutAllTokens", killAll);
+router.post("/login", validate(loginSchema), loginUserToken);
+router.post("/refresh", authLimitter, refreshToken);
 
 export default router;
