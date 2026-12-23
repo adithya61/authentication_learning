@@ -1,5 +1,5 @@
 import express from "express";
-import userRoutes from "./routes/user.routes";
+import userRouter from "./routes/user.routes";
 import { sessionMiddleware } from "./config/session";
 import cookieParser from "cookie-parser";
 
@@ -12,7 +12,7 @@ app.use(express.json());
 
 app.use(sessionMiddleware);
 
-app.use("/api/users/", userRoutes);
+app.use("/api/users/", userRouter);
 
 const PORT = 3000;
 

@@ -10,7 +10,7 @@ import {
 import { type Response, type Request } from "express";
 import { normalizeEmail } from "../utils/normalize.utils";
 import "express-session";
-import { getToken } from "../services/jwttoken.service";
+import { getToken, verifyToken } from "../services/jwttoken.service";
 import { reGenerateSession, saveSession } from "../config/session";
 import prisma from "../db/prisma";
 import {
@@ -21,6 +21,7 @@ import {
 import jwt from "jsonwebtoken";
 import type { payloadType } from "../types/payload";
 import { logoutAll } from "../utils/logout.utils";
+import isPayloadType from "../utils/ispayloadType.utils";
 
 // - register user and update to db.
 
@@ -139,6 +140,8 @@ export const killSession = async (req: Request, res: Response) => {
   return res.status(200).json({ success: true, result });
 };
 
+// TODO: tokens controllers.
+
 // - logout all token
 
 export const killAll = async (req: Request, res: Response) => {
@@ -166,15 +169,28 @@ export const refreshToken = async (req: Request, res: Response) => {
 
     if (!authHeader) return res.status(401).json({ msg: "User not logged in" });
 
-    const parts = authHeader.split(" ");
+    const token = authHeader.split(" ")[1];
 
-    const [schema, token] = parts;
+    if (!token) return res.status(401).json({ msg: "User not logged in" });
 
-    const payload = jwt.decode(token!) as unknown as payloadType;
+    const payload = verifyToken(token);
+
+    if (!isPayloadType(payload))
+      return res.status(401).json({ msg: "Invalid user" });
     if (!payload || typeof payload === "string") {
       throw new Error("Invalid token payload");
     }
-    const accessToken = getToken(payload);
+
+    const rawPayload = await fetchUser(payload.sub);
+
+    const { name, id, ...rest } = rawPayload;
+
+    const cleanPayload = { ...rest, sub: id };
+
+    if (!isPayloadType(cleanPayload))
+      return res.status(404).json({ msg: "Improper payload structure" });
+
+    const accessToken = getToken(cleanPayload);
 
     return res.status(200).json({ msg: "ok", jwt: accessToken });
   } catch (error: unknown) {
@@ -196,6 +212,7 @@ export const loginUserToken = async (req: Request, res: Response) => {
     const payload = {
       sub: loginData.id,
       email: loginData.email,
+      role: loginData.role,
     };
 
     const jwtToken = getToken(payload);
@@ -227,4 +244,77 @@ export const logoutToken = async (req: Request, res: Response) => {
   await clearRefreshToken(req, res);
 
   return res.status(200).json({ msg: "Logout successful" });
+};
+
+// - getposts
+
+export const getPosts = async (req: Request, res: Response) => {
+  try {
+    const posts = await prisma.post.findMany();
+    return posts;
+  } catch (error: unknown) {
+    return getErrorMessage(error);
+  }
+};
+
+// - createposts
+
+export const createPost = async (req: Request, res: Response) => {
+  try {
+    const { text } = req.body;
+    const id = req.user?.sub;
+
+    if (!id) return res.status(401).json({ msg: "unauthorized" });
+
+    await prisma.post.create({
+      data: {
+        text,
+        author: { connect: { id } },
+      },
+    });
+    return res.status(200).json({ msg: "post successfully created" });
+  } catch (error: unknown) {
+    return getErrorMessage(error);
+  }
+};
+
+export const deletePost = async (req: Request, res: Response) => {
+  const { id } = req.params;
+
+  if (typeof id !== "string" || !id)
+    return res.status(404).json({ msg: "post not found" });
+
+  await prisma.post.delete({
+    where: {
+      id,
+    },
+  });
+
+  return res.status(200).json({ msg: "Post Deleted successfully" });
+};
+
+export const getUsers = async (req: Request, res: Response) => {
+  const users = await prisma.user.findMany({});
+  console.log(users);
+  if (!users) return res.status(404).json({ msg: "users not found" });
+
+  return res.status(200).json({ users });
+};
+
+export const updateRole = async (req: Request, res: Response) => {
+  const { role } = req.body;
+  const id = Number(req.params.id);
+
+  if (!role || !id) return res.status(401).json({ msg: "invalid role" });
+
+  await prisma.user.update({
+    where: {
+      id,
+    },
+    data: {
+      role,
+    },
+  });
+
+  return res.status(200).json({ msg: "role updated successfully" });
 };

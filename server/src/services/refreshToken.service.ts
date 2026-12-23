@@ -4,7 +4,6 @@ import { type Response, type Request } from "express";
 import { logoutAll } from "../utils/logout.utils";
 
 // - getRefreshToken
-
 export const getRefreshToken = async (req: Request, res: Response) => {
   const refreshToken = randomBytes(40).toString("hex");
   const hashedRefreshToken = hash("sha256", refreshToken);
@@ -26,7 +25,6 @@ export const getRefreshToken = async (req: Request, res: Response) => {
 };
 
 // - Clear refresh token
-
 export const clearRefreshToken = async (req: Request, res: Response) => {
   const found = await checkTokenExists(req, res);
 
@@ -59,7 +57,6 @@ export const clearRefreshToken = async (req: Request, res: Response) => {
 };
 
 // - check valid refresh token
-
 export const checkTokenExists = async (req: Request, res: Response) => {
   const oldRefreshToken = req.cookies?.refresh_token;
 

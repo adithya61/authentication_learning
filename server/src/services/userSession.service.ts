@@ -17,10 +17,18 @@ export const createUser = async (
   });
 };
 
+// - check if user exists in database.
+
 export const checkUserExists = async (email: string, password: string) => {
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, name: true, email: true, passwordHash: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      passwordHash: true,
+      role: true,
+    },
   });
 
   //   dummy password hash used to compare dummy password and prevent timing attacks.

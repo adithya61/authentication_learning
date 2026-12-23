@@ -16,7 +16,17 @@ model User {
     id Int @id @default(autoincrement())
     email String @unique
     name String
+    role Role @default(USER)
     passwordHash String
+    posts Post[]
+    createdAt DateTime @default(now())
+}
+
+model Post {
+    id String @default(uuid()) @id
+    text String
+    author User @relation(fields: [authorId], references: [id])
+    authorId Int
     createdAt DateTime @default(now())
 }
 
@@ -38,4 +48,10 @@ model Refresh_Tokens {
     expiresAt DateTime
     revokedAt DateTime?
     createdAt DateTime @default(now())
+}
+
+enum Role {
+  USER
+  MODERATOR
+  ADMIN
 }

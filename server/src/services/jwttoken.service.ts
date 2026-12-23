@@ -8,9 +8,12 @@ const secret = process.env.JWT_SECRET;
 if (!secret) throw new Error("Jwt secret not found.");
 
 export const getToken = (payload: payloadType) => {
-  return jwt.sign(payload, secret, { algorithm: "HS256", expiresIn: "15m" });
+  return jwt.sign(payload, secret, { algorithm: "HS256", expiresIn: "6h" });
 };
 
 export const verifyToken = (token: string) => {
-  return jwt.verify(token, secret, { algorithms: ["HS256"] });
+  return jwt.verify(token, secret, {
+    algorithms: ["HS256"],
+    ignoreExpiration: true,
+  });
 };
