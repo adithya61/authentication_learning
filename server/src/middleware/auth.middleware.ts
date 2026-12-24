@@ -3,8 +3,6 @@ import { verifyToken } from "../services/jwttoken.service";
 import jwt from "jsonwebtoken";
 import { getErrorMessage } from "../utils/error.util";
 const { JsonWebTokenError } = jwt;
-import type { payloadType } from "../types/payload";
-import { email } from "zod";
 import { Role } from "../../../generated/prisma/enums";
 import isPayloadType from "../utils/ispayloadType.utils";
 
@@ -88,5 +86,7 @@ export const authorizeOwnerOr = (getOwner: ownerLookup, ...roles: Role[]) => {
     if (ownerId == null) return res.status(404).json({ msg: "not found" });
 
     if (ownerId === user.sub) next();
+
+    return res.status(403).json({ msg: "forbidden" });
   };
 };

@@ -55,3 +55,9 @@ enum Role {
   MODERATOR
   ADMIN
 }
+
+model PermissionTable {
+    id String @default(uuid()) @id
+    role String
+    permission String
+}
