@@ -5,6 +5,7 @@ import { getErrorMessage } from "../utils/error.util";
 const { JsonWebTokenError } = jwt;
 import { Role } from "../../../generated/prisma/enums";
 import isPayloadType from "../utils/ispayloadType.utils";
+import prisma from "../db/prisma";
 
 process.loadEnvFile();
 
@@ -88,5 +89,38 @@ export const authorizeOwnerOr = (getOwner: ownerLookup, ...roles: Role[]) => {
     if (ownerId === user.sub) next();
 
     return res.status(403).json({ msg: "forbidden" });
+  };
+};
+
+// - can('permission') permission table used in production
+export const can = (permission: string, getOwner?: ownerLookup) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.user) return res.status(401).json({ msg: "user not logged in" });
+
+    const user = req.user;
+
+    const perms = await prisma.permissionTable.findMany({
+      where: {
+        role: user.role,
+      },
+      select: { permission: true },
+    });
+
+    if (!perms) return res.status(401).json({ msg: "user not logged in" });
+
+    const permSet = new Set(perms.map((p) => p.permission));
+
+    // a user will have create:post permission but a muted user wont be allowed to create posts
+    // so for direct permissions without specifing any, own we allow them that is the
+    // first condition here.
+    if (permSet.has(permission) || permSet.has(`${permission}:any`)) return next();
+
+    if (getOwner && permSet.has(`${permission}:own`)) {
+      const authorId = await getOwner(req);
+
+      if (authorId && authorId === user.sub) return next();
+    }
+
+    return res.status(403).json({ msg: "Forbidden" });
   };
 };

@@ -1,5 +1,4 @@
 import { getErrorMessage } from "../utils/error.util";
-import { hash } from "node:crypto";
 import {
   checkUserExists,
   createUser,

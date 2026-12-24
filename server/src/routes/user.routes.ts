@@ -19,6 +19,7 @@ import {
   authenticate,
   authorize,
   authorizeOwnerOr,
+  can,
 } from "../middleware/auth.middleware";
 import {
   authLimitter,
@@ -67,7 +68,7 @@ userRouter.delete(
   "/posts/:id",
   authenticate,
   authLimitter,
-  authorize("ADMIN", "MODERATOR"),
+  can("delete:post", postOwner),
   deletePost,
 );
 
@@ -79,7 +80,7 @@ userRouter.get(
   getUsers,
 );
 
-// send {role: any role from role enum}
+// req.body :  {role : <role> }
 userRouter.patch(
   "/admin/users/:id/role",
   authenticate,
