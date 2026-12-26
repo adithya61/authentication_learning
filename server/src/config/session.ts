@@ -1,8 +1,12 @@
 import session from "express-session";
 import pg from "connect-pg-simple";
 import type { Request } from "express";
+import { loadEnvFile } from "node:process";
+
+loadEnvFile();
 
 export const store = new (pg(session))({
+  conString: process.env.DATABASE_URL,
   createTableIfMissing: false,
   pruneSessionInterval: false,
 });
@@ -16,7 +20,7 @@ export const sessionMiddleware = session({
     httpOnly: true,
     secure: false,
     sameSite: "lax",
-    maxAge:  60 * 1000, // 5 seconds for test 1 day afterwards.
+    maxAge: 60 * 1000, // 5 seconds for test 1 day afterwards.
   },
 });
 

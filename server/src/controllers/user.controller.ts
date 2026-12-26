@@ -1,4 +1,17 @@
-import { getErrorMessage } from "../utils/error.util";
+import { type Request, type Response } from "express";
+import "express-session";
+import { reGenerateSession, saveSession } from "../config/session";
+import prisma from "../db/prisma";
+import {
+  getToken,
+  verifyExpiredToken,
+  verifyToken,
+} from "../services/jwttoken.service";
+import {
+  checkTokenExists,
+  clearRefreshToken,
+  getRefreshToken,
+} from "../services/refreshToken.service";
 import {
   checkUserExists,
   createUser,
@@ -6,21 +19,10 @@ import {
   fetchSessions,
   fetchUser,
 } from "../services/userSession.service";
-import { type Response, type Request } from "express";
-import { normalizeEmail } from "../utils/normalize.utils";
-import "express-session";
-import { getToken, verifyToken } from "../services/jwttoken.service";
-import { reGenerateSession, saveSession } from "../config/session";
-import prisma from "../db/prisma";
-import {
-  checkTokenExists,
-  clearRefreshToken,
-  getRefreshToken,
-} from "../services/refreshToken.service";
-import jwt from "jsonwebtoken";
-import type { payloadType } from "../types/payload";
-import { logoutAll } from "../utils/logout.utils";
+import { getErrorMessage } from "../utils/error.util";
 import isPayloadType from "../utils/ispayloadType.utils";
+import { logoutAll } from "../utils/logout.utils";
+import { normalizeEmail } from "../utils/normalize.utils";
 
 // - register user and update to db.
 
@@ -172,7 +174,7 @@ export const refreshToken = async (req: Request, res: Response) => {
 
     if (!token) return res.status(401).json({ msg: "User not logged in" });
 
-    const payload = verifyToken(token);
+    const payload = verifyExpiredToken(token);
 
     if (!isPayloadType(payload))
       return res.status(401).json({ msg: "Invalid user" });

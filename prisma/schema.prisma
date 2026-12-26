@@ -58,6 +58,6 @@ enum Role {
 
 model PermissionTable {
     id String @default(uuid()) @id
-    role String
+    role Role
     permission String
 }

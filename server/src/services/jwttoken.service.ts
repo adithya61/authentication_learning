@@ -14,6 +14,13 @@ export const getToken = (payload: payloadType) => {
 export const verifyToken = (token: string) => {
   return jwt.verify(token, secret, {
     algorithms: ["HS256"],
+  });
+};
+
+// - used for refresh flow.
+export const verifyExpiredToken = (token: string) => {
+  return jwt.verify(token, secret, {
+    algorithms: ["HS256"],
     ignoreExpiration: true,
   });
 };

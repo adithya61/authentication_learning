@@ -15,12 +15,7 @@ import {
   registerUser,
   updateRole,
 } from "../controllers/user.controller";
-import {
-  authenticate,
-  authorize,
-  authorizeOwnerOr,
-  can,
-} from "../middleware/auth.middleware";
+import { authenticate, can } from "../middleware/auth.middleware";
 import {
   authLimitter,
   readLimitter,
@@ -60,14 +55,14 @@ userRouter.post(
   "/createPost",
   authenticate,
   authLimitter,
-  authorize("USER", "MODERATOR", "ADMIN"),
+  can("read:post"),
   createPost,
 );
 
 userRouter.delete(
   "/posts/:id",
   authenticate,
-  authLimitter,
+  //   authLimitter,
   can("delete:post", postOwner),
   deletePost,
 );
@@ -76,7 +71,7 @@ userRouter.get(
   "/admin/users",
   authenticate,
   authLimitter,
-  authorize("ADMIN"),
+  can("read:user"),
   getUsers,
 );
 
@@ -85,7 +80,7 @@ userRouter.patch(
   "/admin/users/:id/role",
   authenticate,
   authLimitter,
-  authorizeOwnerOr(postOwner, "ADMIN"),
+  can("update:role:any"),
   updateRole,
 );
 

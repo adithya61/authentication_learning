@@ -6,6 +6,7 @@ const { JsonWebTokenError } = jwt;
 import { Role } from "../../../generated/prisma/enums";
 import isPayloadType from "../utils/ispayloadType.utils";
 import prisma from "../db/prisma";
+import { getRolePermission } from "../cache/permission.cache";
 
 process.loadEnvFile();
 
@@ -99,21 +100,19 @@ export const can = (permission: string, getOwner?: ownerLookup) => {
 
     const user = req.user;
 
-    const perms = await prisma.permissionTable.findMany({
-      where: {
-        role: user.role,
-      },
-      select: { permission: true },
-    });
+    console.log("roleis: ",user.role);
 
-    if (!perms) return res.status(401).json({ msg: "user not logged in" });
+    const permSet = await getRolePermission(user.role);
 
-    const permSet = new Set(perms.map((p) => p.permission));
+    console.log("psermission set", permSet);
+
+    if (!permSet) return res.status(401).json({ msg: "user not logged in" });
 
     // a user will have create:post permission but a muted user wont be allowed to create posts
     // so for direct permissions without specifing any, own we allow them that is the
     // first condition here.
-    if (permSet.has(permission) || permSet.has(`${permission}:any`)) return next();
+    if (permSet.has(permission) || permSet.has(`${permission}:any`))
+      return next();
 
     if (getOwner && permSet.has(`${permission}:own`)) {
       const authorId = await getOwner(req);
